@@ -98,7 +98,7 @@ function createWindow() {
     show: false,
     frame: false,
     backgroundColor: '#0f1419',
-    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -122,6 +122,32 @@ function createWindow() {
 }
 
 ipcMain.handle('get-extension-id', () => loadedExtensionId)
+
+ipcMain.handle('extension-request', async (_event, request) => {
+  if (!loadedExtensionId || !mainWindow) {
+    return { ok: false, error: 'Gomulu eklenti hazir degil' }
+  }
+  const id = loadedExtensionId
+  const payload = { source: 'mercen-parts-app', request }
+  const code = `(function() {
+    return new Promise((resolve) => {
+      const rt = window.chrome && window.chrome.runtime;
+      if (!rt || !rt.sendMessage) {
+        resolve({ ok: false, error: 'chrome.runtime kullanilamiyor' });
+        return;
+      }
+      rt.sendMessage(${JSON.stringify(id)}, ${JSON.stringify(payload)}, (res) => {
+        if (rt.lastError) resolve({ ok: false, error: rt.lastError.message || 'Eklenti hatasi' });
+        else resolve(res || { ok: false, error: 'Bos yanit' });
+      });
+    });
+  })()`
+  try {
+    return await mainWindow.webContents.executeJavaScript(code, true)
+  } catch (err) {
+    return { ok: false, error: String(err?.message ?? err) }
+  }
+})
 ipcMain.on('window-minimize', () => mainWindow?.minimize())
 ipcMain.on('window-maximize', () => {
   if (!mainWindow) return

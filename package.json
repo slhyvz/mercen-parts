@@ -1,7 +1,7 @@
 {
   "name": "mercen-parts",
   "private": true,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Mercen Parts — VIN katalog, Mercen Connect",
   "author": "Mercen",
   "type": "module",
@@ -13,7 +13,7 @@
     "electron": "node scripts/electron-dev.mjs",
     "electron:dev": "node scripts/electron-dev.mjs",
     "electron:only": "wait-on http://127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .",
-    "electron:pack": "node scripts/clean-release.mjs && npm run build:electron && electron-builder --win --publish never",
+    "electron:pack": "node scripts/build-icons.mjs && node scripts/clean-release.mjs && npm run build:electron && electron-builder --win --publish never",
     "electron:release": "npm run build:electron && electron-builder --win --publish always",
     "deploy:github": "node scripts/deploy-github.mjs",
     "lint": "oxlint",
@@ -42,7 +42,9 @@
     "electron-builder": "^26.0.12",
     "isomorphic-git": "^1.46.0",
     "oxlint": "^1.98.0",
+    "png-to-ico": "^3.0.2",
     "postcss": "^8.5.35",
+    "sharp": "^0.34.5",
     "tailwindcss": "3.4",
     "typescript": "~7.1.2",
     "vite": "^8.4.5",
@@ -66,7 +68,7 @@
         "to": "extension"
       }
     ],
-    "icon": "build/icon.png",
+    "icon": "build/icon.ico",
     "win": {
       "target": [
         {
@@ -76,13 +78,15 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
-      "signAndEditExecutable": false
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false
+      "perMachine": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "shortcutName": "Mercen Parts"
     },
     "publish": {
       "provider": "github",

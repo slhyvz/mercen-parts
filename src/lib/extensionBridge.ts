@@ -27,6 +27,22 @@ export function setExtensionId(id: string) {
   localStorage.setItem(EXTENSION_ID_STORAGE, id.trim())
 }
 
+function useElectronBridge(): boolean {
+  return Boolean(window.electronAPI?.isElectron && window.electronAPI.extensionRequest)
+}
+
+async function requestViaElectron(request: ExtensionRequest): Promise<ExtensionResponse> {
+  const api = window.electronAPI
+  if (!api?.extensionRequest) {
+    return { ok: false, error: 'Electron eklenti koprusu yok' }
+  }
+  if (!getExtensionId()) {
+    const id = await api.getExtensionId()
+    if (id) setExtensionId(id)
+  }
+  return api.extensionRequest(request)
+}
+
 declare global {
   interface Window {
     chrome?: {
@@ -42,7 +58,12 @@ declare global {
   }
 }
 
-export function pingExtension(): Promise<boolean> {
+export async function pingExtension(): Promise<boolean> {
+  if (useElectronBridge()) {
+    const res = await requestViaElectron({ type: 'PING' })
+    return Boolean(res.ok && res.type === 'PING')
+  }
+
   return new Promise((resolve) => {
     const id = getExtensionId()
     const chromeRuntime = window.chrome?.runtime
@@ -63,6 +84,10 @@ export function pingExtension(): Promise<boolean> {
 export function sendExtensionRequest<T extends ExtensionRequest>(
   request: T,
 ): Promise<ExtensionResponse> {
+  if (useElectronBridge()) {
+    return requestViaElectron(request)
+  }
+
   return new Promise((resolve) => {
     const id = getExtensionId()
     const chromeRuntime = window.chrome?.runtime
