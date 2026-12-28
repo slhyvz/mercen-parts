@@ -92,16 +92,22 @@ async function pullFastForward() {
   })
 }
 
-async function rebaseOntoOrigin() {
-  await git.rebase({
+async function mergeOriginIntoMain() {
+  const result = await git.merge({
     fs,
-    http,
     dir: root,
-    ref: 'main',
-    remote: 'origin',
+    ours: 'main',
+    theirs: 'origin/main',
     author: AUTHOR,
-    onAuth,
+    committer: AUTHOR,
+    message: 'Sync with origin/main',
+    allowUnrelatedHistories: true,
   })
+  if (result.alreadyMerged) {
+    console.log('Zaten guncel (merge gereksiz).')
+  } else {
+    console.log('Uzak main ile birlestirildi (merge).')
+  }
 }
 
 /** @returns {Promise<boolean>} force push gerekiyor mu */
@@ -118,26 +124,26 @@ async function syncWithRemote() {
     console.log('Uzak main ile birlestirildi (fast-forward).')
     return false
   } catch {
+    if (forcePush) {
+      console.warn('GITHUB_FORCE_PUSH: yerel main uzaktakinin uzerine yazilacak.')
+      return true
+    }
   }
 
   try {
-    console.log('Tarihce catisiyor (or. Actions surum commit); rebase deneniyor...')
-    await rebaseOntoOrigin()
-    console.log('Rebase tamamlandi.')
+    console.log('Tarihce catisiyor; merge deneniyor...')
+    await mergeOriginIntoMain()
     return false
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     if (forcePush) {
-      console.warn(
-        'Rebase basarisiz. GITHUB_FORCE_PUSH: yerel main uzaktakinin uzerine yazilacak.',
-      )
+      console.warn('Merge basarisiz; force push uygulanacak.')
       return true
     }
     throw new Error(
       `${msg}\n\n` +
-        'GitHub Actions surum commitleri ile celisme olabilir; script rebase denedi.\n' +
-        'Hata suruyorsa .env.github icine bir kez GITHUB_FORCE_PUSH=true ekleyin.\n' +
-        'README ile ilk acilis celismesinde de ayni gecerlidir.',
+        'GitHub Actions surum commitleri ile celisme olabilir.\n' +
+        '.env.github icine bir kez GITHUB_FORCE_PUSH=true ekleyip tekrar deneyin.',
     )
   }
 }
