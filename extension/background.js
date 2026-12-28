@@ -1,3 +1,5 @@
+importScripts('bridge-config.js')
+
 const BRIDGE_SOURCE = 'mercen-parts-app'
 const PARTSOQ_HOME = 'https://partsouq.com/'
 const MERCEN_AWAIT_NAV = '__mercenAwaitNavigation'
@@ -207,8 +209,32 @@ chrome.runtime.onMessageExternal.addListener((message, _sender, sendResponse) =>
   dispatchFromApp(message, sendResponse),
 )
 
-const MERCEN_BRIDGE = 'http://127.0.0.1:4546'
-const BRIDGE_POLL_MS = 1750
+const MERCEN_BRIDGE_CFG = globalThis.__MERCEN_BRIDGE__ ?? {
+  bases: ['http://127.0.0.1:4546', 'http://localhost:4546'],
+  pollMs: 1750,
+  alarmMinutes: 1,
+}
+const BRIDGE_POLL_MS = MERCEN_BRIDGE_CFG.pollMs
+const BRIDGE_ALARM = 'mercen-parts-bridge-poll'
+let bridgePollTimer = null
+
+async function withBridgeFetch(path, init) {
+  const bases = MERCEN_BRIDGE_CFG.bases ?? ['http://127.0.0.1:4546']
+  let lastErr
+  for (const base of bases) {
+    try {
+      const res = await fetch(`${base}${path}`, init)
+      if (!res.ok) {
+        lastErr = new Error(`Kopru ${path}: ${res.status}`)
+        continue
+      }
+      return res
+    } catch (err) {
+      lastErr = err
+    }
+  }
+  throw lastErr ?? new Error(`Kopru ${path}: ulasilamadi`)
+}
 
 async function bridgePost(path, body) {
   const init = { method: 'POST', cache: 'no-store' }
@@ -216,18 +242,12 @@ async function bridgePost(path, body) {
     init.headers = { 'Content-Type': 'application/json' }
     init.body = JSON.stringify(body)
   }
-  const res = await fetch(`${MERCEN_BRIDGE}${path}`, init)
-  if (!res.ok) {
-    throw new Error(`Kopru ${path}: ${res.status}`)
-  }
+  const res = await withBridgeFetch(path, init)
   return res.json().catch(() => ({}))
 }
 
 async function bridgeGet(path) {
-  const res = await fetch(`${MERCEN_BRIDGE}${path}`, { method: 'GET', cache: 'no-store' })
-  if (!res.ok) {
-    throw new Error(`Kopru ${path}: ${res.status}`)
-  }
+  const res = await withBridgeFetch(path, { method: 'GET', cache: 'no-store' })
   return res.json()
 }
 
@@ -261,5 +281,29 @@ async function bridgeTick() {
   }
 }
 
-void bridgeTick()
-setInterval(() => void bridgeTick(), BRIDGE_POLL_MS)
+function startBridgePolling() {
+  void bridgeTick()
+  if (bridgePollTimer) return
+  bridgePollTimer = setInterval(() => void bridgeTick(), BRIDGE_POLL_MS)
+}
+
+function scheduleBridgeAlarm() {
+  const minutes = MERCEN_BRIDGE_CFG.alarmMinutes ?? 1
+  chrome.alarms.create(BRIDGE_ALARM, { periodInMinutes: minutes })
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  scheduleBridgeAlarm()
+  startBridgePolling()
+})
+
+chrome.runtime.onStartup.addListener(() => {
+  startBridgePolling()
+})
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === BRIDGE_ALARM) startBridgePolling()
+})
+
+startBridgePolling()
+scheduleBridgeAlarm()

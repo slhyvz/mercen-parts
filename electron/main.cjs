@@ -11,6 +11,7 @@ if (process.platform === 'win32') {
 const {
   startExtensionBridgeServer,
   stopExtensionBridgeServer,
+  bridgePort,
 } = require('./extensionBridgeServer.cjs')
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5173'
@@ -127,6 +128,11 @@ function createWindow() {
 }
 
 ipcMain.handle('get-extension-id', () => loadedExtensionId)
+
+ipcMain.handle('get-bridge-bases', () => {
+  const port = bridgePort()
+  return [`http://127.0.0.1:${port}`, `http://localhost:${port}`]
+})
 
 ipcMain.on('window-minimize', () => mainWindow?.minimize())
 ipcMain.on('window-maximize', () => {

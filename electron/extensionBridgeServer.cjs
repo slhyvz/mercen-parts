@@ -2,7 +2,8 @@ const http = require('node:http')
 const { randomUUID } = require('node:crypto')
 
 const DEFAULT_PORT = 4546
-const PING_TTL_MS = 6000
+/** chrome.alarms ile en fazla ~1 dk ara; toleranslı tutulur */
+const PING_TTL_MS = 90_000
 const REQUEST_TIMEOUT_MS = 120_000
 
 /** @type {import('http').Server | null} */

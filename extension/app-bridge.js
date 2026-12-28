@@ -11,7 +11,14 @@ function isAppOrigin(origin) {
 }
 
 function announceReady(targetOrigin) {
-  window.postMessage({ source: EXT_SOURCE, ready: true }, targetOrigin)
+  window.postMessage(
+    {
+      source: EXT_SOURCE,
+      ready: true,
+      extensionId: typeof chrome.runtime?.id === 'string' ? chrome.runtime.id : undefined,
+    },
+    targetOrigin,
+  )
 }
 
 announceReady(window.location.origin)

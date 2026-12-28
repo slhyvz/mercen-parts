@@ -1,6 +1,8 @@
+import { MERCEN_BRIDGE_BASES } from './bridgeConfig'
+
 const EXTENSION_ID_STORAGE = 'mercen-parts.extension-id'
 const BRIDGE_SOURCE = 'mercen-parts-app'
-const BRIDGE_HTTP = 'http://127.0.0.1:4546'
+const EXT_SOURCE = 'mercen-parts-extension'
 const HTTP_TIMEOUT_MS = 120_000
 
 export type ExtensionRequest =
@@ -21,11 +23,27 @@ export type ExtensionResponse =
   | { ok: false; error: string }
 
 export function setExtensionId(id: string) {
-  localStorage.setItem(EXTENSION_ID_STORAGE, id.trim())
+  const trimmed = id.trim()
+  if (!trimmed || trimmed.length < 10) return
+  localStorage.setItem(EXTENSION_ID_STORAGE, trimmed)
+}
+
+export function clearExtensionId() {
+  localStorage.removeItem(EXTENSION_ID_STORAGE)
 }
 
 function getExtensionId(): string | null {
   return localStorage.getItem(EXTENSION_ID_STORAGE)
+}
+
+/** Chrome eklentisi content script'ten gelen ID (her kurulumda farklı). */
+export function initExtensionDiscovery() {
+  if (typeof window === 'undefined') return
+  window.addEventListener('message', (event) => {
+    if (event.source !== window || event.data?.source !== EXT_SOURCE) return
+    const id = event.data.extensionId
+    if (typeof id === 'string') setExtensionId(id)
+  })
 }
 
 /** Electron masaustu: Chrome eklentisi HTTP koprusu (127.0.0.1:4546) */
@@ -37,37 +55,54 @@ function hasChromeRuntimeMessaging(): boolean {
   return Boolean(window.chrome?.runtime?.sendMessage && getExtensionId())
 }
 
+async function fetchBridge(
+  path: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const bases = [...new Set(MERCEN_BRIDGE_BASES)]
+  let lastErr: unknown
+  for (const base of bases) {
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      const res = await fetch(`${base}${path}`, { ...init, signal: controller.signal })
+      window.clearTimeout(timer)
+      return res
+    } catch (err) {
+      window.clearTimeout(timer)
+      lastErr = err
+    }
+  }
+  throw lastErr ?? new Error('Kopru ulasilamadi')
+}
+
 async function bridgeHealth(): Promise<{ ok: boolean; extensionAlive?: boolean }> {
-  const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), 4000)
   try {
-    const res = await fetch(`${BRIDGE_HTTP}/health`, { signal: controller.signal })
+    const res = await fetchBridge('/health', { method: 'GET' }, 4000)
     return (await res.json()) as { ok: boolean; extensionAlive?: boolean }
   } catch {
     return { ok: false }
-  } finally {
-    window.clearTimeout(timer)
   }
 }
 
 async function bridgeEnqueue(request: ExtensionRequest): Promise<ExtensionResponse> {
-  const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), HTTP_TIMEOUT_MS)
   try {
-    const res = await fetch(`${BRIDGE_HTTP}/enqueue`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ request }),
-      signal: controller.signal,
-    })
+    const res = await fetchBridge(
+      '/enqueue',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ request }),
+      },
+      HTTP_TIMEOUT_MS,
+    )
     const data = (await res.json()) as ExtensionResponse
     if (!res.ok && 'error' in data) return data
     if (!res.ok) return { ok: false, error: `Kopru hatasi (${res.status})` }
     return data
   } catch (err) {
     return { ok: false, error: String(err instanceof Error ? err.message : err) }
-  } finally {
-    window.clearTimeout(timer)
   }
 }
 
@@ -109,6 +144,10 @@ export async function pingExtension(): Promise<boolean> {
       { source: BRIDGE_SOURCE, request: { type: 'PING' } },
       (res) => {
         if (chromeRuntime.lastError) {
+          const msg = chromeRuntime.lastError.message ?? ''
+          if (/invalid|could not establish|receiving end/i.test(msg)) {
+            clearExtensionId()
+          }
           resolve(false)
           return
         }
@@ -146,7 +185,7 @@ export function listenExtensionRelay(
   handler: (data: ExtensionResponse) => void,
 ): () => void {
   const onMessage = (event: MessageEvent) => {
-    if (event.data?.source !== 'mercen-parts-extension') return
+    if (event.data?.source !== EXT_SOURCE) return
     if (event.data.payload) handler(event.data.payload as ExtensionResponse)
   }
   window.addEventListener('message', onMessage)

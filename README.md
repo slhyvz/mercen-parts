@@ -18,7 +18,13 @@ Yerelde pencere olarak çalıştırma:
 npm run electron
 ```
 
-Electron, **127.0.0.1:4546** üzerinde HTTP köprüsü açar. PartSouq verisi için **Google Chrome’da** `extension/` klasörünü (veya güncel sürümü) eklenti olarak yükleyin; Chrome açıkken eklenti köprüye `/ping` ve `/poll` ile bağlanır, arayüz **Eklenti: Hazır** görünür. Web’de (`npm run dev` + Chrome) eski `chrome.runtime` yolu kullanılır.
+Electron, **127.0.0.1:4546** (veya `localhost:4546`) üzerinde HTTP köprüsü açar. Başka bilgisayarda:
+
+1. Mercen Parts’ı kurun veya `npm run electron` ile açın (köprü portu otomatik).
+2. Chrome → `extension/` klasörünü **Paketlenmemiş öğe yükle** ile ekleyin (sizin PC’nizdeki sabit eklenti ID’si başka makinede geçerli değildir; uygulama ID’yi sayfadan otomatik alır).
+3. Chrome açık kalsın; eklenti `alarms` ile köprüye ping atar → **Eklenti: Hazır**.
+
+Web’de (`npm run dev` + Chrome) eklenti `app-bridge.js` üzerinden ID bildirir; `chrome.runtime` yolu kullanılır.
 
 Kurulum dosyası üretmek (geliştirici):
 
