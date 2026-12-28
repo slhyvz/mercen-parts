@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 mercen-parts-github-upload.zip
+release
 dist-ssr
 *.local
 .env

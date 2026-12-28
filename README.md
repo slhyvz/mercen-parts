@@ -10,6 +10,25 @@ cp .env.example .env   # Windows: .env.example dosyasını .env olarak kopyalay�
 npm run dev
 ```
 
+### Windows masaüstü (Electron)
+
+Yerelde pencere olarak çalıştırma (PartSouq eklentisi uygulama içine gömülür):
+
+```bash
+npm run electron:dev
+```
+
+Kurulum dosyası üretmek (geliştirici):
+
+```bash
+npm run electron:pack
+```
+
+`release/` klasöründe `.exe` oluşur.
+
+**Kullanıcılar için indirme:** GitHub repo → **Releases** → en son sürüm →  
+`Mercen Parts Setup x.x.x.exe` (Actions her güncellemede otomatik yükler).
+
 ### Supabase (giriş / kayıt / admin onayı)
 
 1. [supabase.com](https://supabase.com) → yeni proje → **Authentication** → Email sağlayıcısı açık olsun.

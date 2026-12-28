@@ -66,7 +66,9 @@ npm run github:sync
 **“Merges with conflicts” / README çakışması:** Repoyu README ile açtıysanız, `.env.github` içine **bir kez**  
 `GITHUB_FORCE_PUSH=true` ekleyip `npm run github:sync` çalıştırın; sonra bu satırı silin.
 
-`main`’e giden her push otomatik **sürüm artırır + Pages deploy** eder.
+`main`’e giden her push otomatik **sürüm artırır + Pages deploy + Windows `.exe` Release** üretir.
+
+**Masaüstü kurulum:** https://github.com/slhyvz/mercen-parts/releases → son sürümün **Assets** bölümünden installer’ı indirin (imzasız olduğu için Windows ilk açılışta “SmartScreen” uyarısı verebilir).
 
 | Ne | Token mı, Actions secret mı? |
 |----|------------------------------|

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { LogOut, Minus, Moon, Square, Sun, UserCog, X } from 'lucide-react'
 import { MercenLogo } from './MercenLogo'
 import { useAuth } from '../contexts/AuthContext'
@@ -10,13 +11,24 @@ type TitleBarProps = {
 
 export function TitleBar({ theme, onToggleTheme, onOpenAdmin }: TitleBarProps) {
   const { profile, signOut } = useAuth()
+  const win = window.electronAPI
+  const dragStyle: CSSProperties | undefined = win
+    ? ({ WebkitAppRegion: 'drag' } as CSSProperties)
+    : undefined
+  const noDragStyle: CSSProperties | undefined = win
+    ? ({ WebkitAppRegion: 'no-drag' } as CSSProperties)
+    : undefined
+
   return (
-    <header className="title-bar-gradient flex h-11 shrink-0 items-center justify-between px-3 text-white select-none">
+    <header
+      className="title-bar-gradient flex h-11 shrink-0 items-center justify-between px-3 text-white select-none"
+      style={dragStyle}
+    >
       <div className="flex items-center gap-2">
         <MercenLogo size={22} />
         <span className="text-[13px] font-semibold tracking-tight">Mercen Parts</span>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1" style={noDragStyle}>
         {profile?.email && (
           <span className="mr-1 hidden max-w-[140px] truncate text-[10px] text-white/80 sm:inline">
             {profile.email}
@@ -55,27 +67,34 @@ export function TitleBar({ theme, onToggleTheme, onOpenAdmin }: TitleBarProps) {
             <Sun className="h-4 w-4" strokeWidth={2} />
           )}
         </button>
-        <button
-          type="button"
-          className="flex h-7 w-8 items-center justify-center rounded-md hover:bg-white/15"
-          aria-label="Simge durumuna küçült"
-        >
-          <Minus className="h-4 w-4" strokeWidth={2} />
-        </button>
-        <button
-          type="button"
-          className="flex h-7 w-8 items-center justify-center rounded-md hover:bg-white/15"
-          aria-label="Ekranı büyüt"
-        >
-          <Square className="h-3.5 w-3.5" strokeWidth={2} />
-        </button>
-        <button
-          type="button"
-          className="flex h-7 w-8 items-center justify-center rounded-md hover:bg-red-500/80"
-          aria-label="Kapat"
-        >
-          <X className="h-4 w-4" strokeWidth={2} />
-        </button>
+        {win && (
+          <>
+            <button
+              type="button"
+              className="flex h-7 w-8 items-center justify-center rounded-md hover:bg-white/15"
+              aria-label="Simge durumuna küçült"
+              onClick={() => win.minimizeWindow()}
+            >
+              <Minus className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className="flex h-7 w-8 items-center justify-center rounded-md hover:bg-white/15"
+              aria-label="Ekranı büyüt"
+              onClick={() => win.maximizeWindow()}
+            >
+              <Square className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className="flex h-7 w-8 items-center justify-center rounded-md hover:bg-red-500/80"
+              aria-label="Kapat"
+              onClick={() => win.closeWindow()}
+            >
+              <X className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </>
+        )}
       </div>
     </header>
   )
