@@ -51,6 +51,10 @@ const remoteUrl = `https://github.com/${repo}.git`
 const onAuth = () => ({ username: 'x-access-token', password: token })
 
 const gitDir = path.join(root, '.git')
+const AUTHOR = {
+  name: 'Mercen Parts',
+  email: 'mercen-parts@users.noreply.github.com',
+}
 
 async function ensureRepo() {
   if (!fs.existsSync(gitDir)) {
@@ -74,46 +78,66 @@ async function remoteMainExists() {
   }
 }
 
+async function pullFastForward() {
+  await git.pull({
+    fs,
+    http,
+    dir: root,
+    ref: 'main',
+    remote: 'origin',
+    singleBranch: true,
+    fastForwardOnly: true,
+    author: AUTHOR,
+    onAuth,
+  })
+}
+
+async function rebaseOntoOrigin() {
+  await git.rebase({
+    fs,
+    http,
+    dir: root,
+    ref: 'main',
+    remote: 'origin',
+    author: AUTHOR,
+    onAuth,
+  })
+}
+
+/** @returns {Promise<boolean>} force push gerekiyor mu */
 async function syncWithRemote() {
   await git.fetch({ fs, http, dir: root, remote: 'origin', onAuth })
 
-  const hasRemote = await remoteMainExists()
-  if (!hasRemote) {
+  if (!(await remoteMainExists())) {
     console.log('Uzakta henuz main yok; ilk push yapilacak.')
     return false
   }
 
   try {
-    await git.pull({
-      fs,
-      http,
-      dir: root,
-      ref: 'main',
-      remote: 'origin',
-      singleBranch: true,
-      fastForwardOnly: true,
-      author: {
-        name: 'Mercen Parts',
-        email: 'mercen-parts@users.noreply.github.com',
-      },
-      onAuth,
-    })
+    await pullFastForward()
     console.log('Uzak main ile birlestirildi (fast-forward).')
+    return false
+  } catch {
+  }
+
+  try {
+    console.log('Tarihce catisiyor (or. Actions surum commit); rebase deneniyor...')
+    await rebaseOntoOrigin()
+    console.log('Rebase tamamlandi.')
     return false
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     if (forcePush) {
       console.warn(
-        'Uzak main ile yerel tarihce celisiyor (or. GitHub README commit). ' +
-          'GITHUB_FORCE_PUSH: yerel main uzaktaki uzerine yazilacak.',
+        'Rebase basarisiz. GITHUB_FORCE_PUSH: yerel main uzaktakinin uzerine yazilacak.',
       )
       return true
     }
     throw new Error(
       `${msg}\n\n` +
-        'GitHub\'da repo acilirken README eklendiysa veya kismi push olduysa bu normal.\n' +
-        '.env.github dosyaniza su satiri ekleyip bir kez daha calistirin:\n' +
-        'GITHUB_FORCE_PUSH=true',
+        'GitHub Actions surum commitleri ile celisme olabilir; script rebase denedi.\n' +
+        'Hata suruyorsa .env.github icine bir kez GITHUB_FORCE_PUSH=true ekleyin.\n' +
+        'README ile ilk acilis celismesinde de ayni gecerlidir.',
     )
   }
 }
@@ -132,6 +156,16 @@ async function main() {
     branch = 'main'
   }
 
+  await git.fetch({ fs, http, dir: root, remote: 'origin', onAuth })
+  if (await remoteMainExists()) {
+    try {
+      await pullFastForward()
+      console.log('Uzak guncellemeler alindi.')
+    } catch {
+      /* commit sonrasi rebase */
+    }
+  }
+
   await git.add({ fs, dir: root, filepath: '.' })
 
   if (await hasStagedOrDirty()) {
@@ -139,10 +173,7 @@ async function main() {
       fs,
       dir: root,
       message: commitMessage,
-      author: {
-        name: 'Mercen Parts',
-        email: 'mercen-parts@users.noreply.github.com',
-      },
+      author: AUTHOR,
     })
     console.log('Commit:', commitMessage)
   } else {

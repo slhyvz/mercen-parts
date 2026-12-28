@@ -63,8 +63,8 @@ Her güncellemeden sonra yine:
 npm run github:sync
 ```
 
-**“Merges with conflicts” / README çakışması:** Repoyu README ile açtıysanız, `.env.github` içine **bir kez**  
-`GITHUB_FORCE_PUSH=true` ekleyip `npm run github:sync` çalıştırın; sonra bu satırı silin.
+**Tarihçe çakışması:** GitHub Actions sürüm commit’leri atmışsa script otomatik **rebase** dener. Yine olmazsa bir kez  
+`GITHUB_FORCE_PUSH=true` ekleyip `npm run github:sync` çalıştırın; sonra silin.
 
 `main`’e giden her push otomatik **sürüm artırır + Pages deploy + Windows `.exe` Release** üretir.
 
