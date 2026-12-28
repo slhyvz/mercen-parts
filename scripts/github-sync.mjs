@@ -202,7 +202,7 @@ async function main() {
     console.log('Force push tamamlandi. Artik GITHUB_FORCE_PUSH satirini kaldirabilirsiniz.')
   }
 
-  console.log('Push tamam. Actions sekmesinden Release & Deploy isini kontrol edin.')
+  console.log('Push tamam.')
 }
 
 main().catch((err) => {

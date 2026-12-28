@@ -1,26 +1,29 @@
-# Yayın ve güncelleme (kısa)
+# Yayın (Actions yok — hepsi bilgisayarında)
 
-## Her yeni sürüm
+## Her sürüm
 
-1. `package.json` içinde **`version`** artır (ör. `0.1.0` → `0.1.1`).
-2. Terminal:
+1. `package.json` → **`version`** artır.
+2. `.env` → Supabase (derleme için; repoya gitmez).
+3. `.env.github` → `GITHUB_TOKEN`, `GITHUB_REPO=slhyvz/mercen-parts`
 
 ```powershell
 npm run deploy:github
 ```
 
-3. GitHub → **Actions** bitince → **Releases** → `.exe` indirme linki hazır.
+Bu komut:
 
-Kurulu program açılışta ve saatte bir **yeni sürümü kontrol eder**; indirip kurar (electron-updater).
+- Kodu GitHub’a push eder
+- Bilgisayarında `.exe` derler
+- **Releases**’e yükler (`v0.1.1` etiketi + indirme linki + otomatik güncelleme dosyaları)
 
-## Tek seferlik ayar
-
-- `.env.github` → `GITHUB_TOKEN` (classic: **repo** + **workflow**), `GITHUB_REPO=slhyvz/mercen-parts`
-- Repo **Secrets (Actions):** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
-- **Pages:** Source = **GitHub Actions**
+**Actions sekmesine gerek yok.**
 
 ## İlk kurulum (kullanıcı)
 
-https://github.com/slhyvz/mercen-parts/releases → son **Mercen Parts Setup** dosyası.
+https://github.com/slhyvz/mercen-parts/releases
 
-Geliştirici yerel masaüstü: `npm run electron:dev`
+Kurulu program yeni sürümü kendi kontrol eder.
+
+## Token
+
+Classic: **repo** + **workflow** (workflow yalnızca workflow dosyası push edeceksen; Actions kullanmıyorsan `repo` çoğu zaman yeter).

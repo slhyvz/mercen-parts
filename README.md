@@ -26,8 +26,8 @@ npm run electron:pack
 
 `release/` klasöründe `.exe` oluşur.
 
-**Yayın (sen):** `package.json` sürümünü artır → `npm run deploy:github` →  
-**Releases**’te indirme linki; kurulu uygulama otomatik güncellenir.
+**Yayın (sen):** sürümü `package.json`’da artır → `npm run deploy:github` (yerelde derler,  
+GitHub **Releases**’e yükler; Actions gerekmez). Kurulu uygulama otomatik güncellenir.
 
 **İndirme:** https://github.com/slhyvz/mercen-parts/releases
 

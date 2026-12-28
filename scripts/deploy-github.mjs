@@ -1,12 +1,31 @@
 /**
- * package.json sürümünü sen yükseltirsin → bu komut commit + GitHub push tetikler → Actions release atar.
+ * 1) Kod push  2) Yerelde Windows kurulum + GitHub Release (Actions yok)
+ * Önce package.json version artır.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+function loadEnvFile(filename) {
+  const filePath = path.join(root, filename)
+  if (!existsSync(filePath)) return
+  for (const line of readFileSync(filePath, 'utf8').split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith('#')) continue
+    const eq = trimmed.indexOf('=')
+    if (eq === -1) continue
+    const key = trimmed.slice(0, eq).trim()
+    const val = trimmed.slice(eq + 1).trim()
+    if (key && process.env[key] === undefined) process.env[key] = val
+  }
+}
+
+loadEnvFile('.env.github')
+loadEnvFile('.env')
+
 const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version
 
 if (!/^\d+\.\d+\.\d+/.test(version)) {
@@ -14,14 +33,37 @@ if (!/^\d+\.\d+\.\d+/.test(version)) {
   process.exit(1)
 }
 
-process.env.GITHUB_COMMIT_MESSAGE = `release v${version}`
+if (!process.env.GITHUB_TOKEN) {
+  console.error('.env.github icinde GITHUB_TOKEN gerekli')
+  process.exit(1)
+}
 
-console.log(`Yayin: v${version} → GitHub (Actions kurulum dosyasi + otomatik guncelleme)`)
+function run(label, command, args, extraEnv = {}) {
+  console.log('\n---', label, '---')
+  const result = spawnSync(command, args, {
+    cwd: root,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+    env: {
+      ...process.env,
+      ...extraEnv,
+      GITHUB_COMMIT_MESSAGE: `release v${version}`,
+    },
+  })
+  if (result.status !== 0) {
+    console.error(label, 'basarisiz')
+    process.exit(result.status === null ? 1 : result.status)
+  }
+}
 
-const result = spawnSync('node', ['scripts/github-sync.mjs'], {
-  cwd: root,
-  stdio: 'inherit',
-  env: { ...process.env },
+console.log(`Mercen Parts v${version} — yerel yayin (GitHub Release)`)
+
+run('GitHub push', 'node', ['scripts/github-sync.mjs'])
+
+run('Windows kurulum + Release', 'npm', ['run', 'electron:release'], {
+  GH_TOKEN: process.env.GITHUB_TOKEN,
+  ELECTRON_BUILD: '1',
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false',
 })
 
-process.exit(result.status === null ? 1 : result.status)
+console.log('\nTamam. Indirme:', `https://github.com/slhyvz/mercen-parts/releases/tag/v${version}`)
