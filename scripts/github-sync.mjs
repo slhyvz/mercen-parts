@@ -30,6 +30,9 @@ const token = process.env.GITHUB_TOKEN
 const repo = process.env.GITHUB_REPO
 const commitMessage =
   process.env.GITHUB_COMMIT_MESSAGE?.trim() || 'Mercen Parts güncellemesi'
+const forcePush = ['1', 'true', 'yes'].includes(
+  (process.env.GITHUB_FORCE_PUSH ?? '').toLowerCase(),
+)
 
 if (!token || !repo) {
   console.error(
@@ -62,7 +65,24 @@ async function ensureRepo() {
   }
 }
 
-async function tryPullMerge() {
+async function remoteMainExists() {
+  try {
+    await git.resolveRef({ fs, dir: root, ref: 'refs/remotes/origin/main' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function syncWithRemote() {
+  await git.fetch({ fs, http, dir: root, remote: 'origin', onAuth })
+
+  const hasRemote = await remoteMainExists()
+  if (!hasRemote) {
+    console.log('Uzakta henuz main yok; ilk push yapilacak.')
+    return false
+  }
+
   try {
     await git.pull({
       fs,
@@ -71,17 +91,30 @@ async function tryPullMerge() {
       ref: 'main',
       remote: 'origin',
       singleBranch: true,
-      author: { name: 'Mercen Parts', email: 'mercen-parts@users.noreply.github.com' },
+      fastForwardOnly: true,
+      author: {
+        name: 'Mercen Parts',
+        email: 'mercen-parts@users.noreply.github.com',
+      },
       onAuth,
     })
-    console.log('Uzak main ile birlestirildi.')
+    console.log('Uzak main ile birlestirildi (fast-forward).')
+    return false
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    if (msg.includes('Could not find') || msg.includes('not found')) {
-      console.log('Uzakta henuz main yok; ilk push yapilacak.')
-      return
+    if (forcePush) {
+      console.warn(
+        'Uzak main ile yerel tarihce celisiyor (or. GitHub README commit). ' +
+          'GITHUB_FORCE_PUSH: yerel main uzaktaki uzerine yazilacak.',
+      )
+      return true
     }
-    throw err
+    throw new Error(
+      `${msg}\n\n` +
+        'GitHub\'da repo acilirken README eklendiysa veya kismi push olduysa bu normal.\n' +
+        '.env.github dosyaniza su satiri ekleyip bir kez daha calistirin:\n' +
+        'GITHUB_FORCE_PUSH=true',
+    )
   }
 }
 
@@ -99,13 +132,9 @@ async function main() {
     branch = 'main'
   }
 
-  await tryPullMerge()
-
   await git.add({ fs, dir: root, filepath: '.' })
 
-  if (!(await hasStagedOrDirty())) {
-    console.log('Commit edilecek degisiklik yok; push deneniyor...')
-  } else {
+  if (await hasStagedOrDirty()) {
     await git.commit({
       fs,
       dir: root,
@@ -116,7 +145,11 @@ async function main() {
       },
     })
     console.log('Commit:', commitMessage)
+  } else {
+    console.log('Yeni dosya degisikligi yok.')
   }
+
+  const needForce = await syncWithRemote()
 
   await git.push({
     fs,
@@ -124,16 +157,18 @@ async function main() {
     dir: root,
     remote: 'origin',
     ref: branch,
+    force: needForce,
     onAuth,
   })
+
+  if (needForce) {
+    console.log('Force push tamamlandi. Artik GITHUB_FORCE_PUSH satirini kaldirabilirsiniz.')
+  }
 
   console.log('Push tamam. Actions sekmesinden Release & Deploy isini kontrol edin.')
 }
 
 main().catch((err) => {
   console.error(err instanceof Error ? err.message : err)
-  console.error(
-    '\nIpucu: GitHub\'da bos repo acin (README eklemeden) veya once uzak README\'yi pull ile alin.',
-  )
   process.exit(1)
 })

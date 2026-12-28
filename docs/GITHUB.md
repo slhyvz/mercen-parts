@@ -39,8 +39,10 @@ Git kurmadan tek komutla yükleme/güncelleme. Token yalnızca **bilgisayarını
 **Token oluşturma**
 
 1. GitHub → profil → **Settings** → **Developer settings** → **Personal access tokens**
-2. **Fine-grained token** (tercih): sadece `mercen-parts` reposu → izin **Contents: Read and write**
-3. Veya **Classic token**: `repo` işaretli
+2. **Fine-grained token** (tercih): sadece `mercen-parts` reposu →
+   - **Contents: Read and write** (kod push)
+   - **Workflows: Read and write** (`.github/workflows/` — olmadan Actions dosyasi reddedilir)
+3. Veya **Classic token**: `repo` + **`workflow`** işaretli
 4. Oluşan `ghp_…` değerini kopyalayın (bir daha gösterilmez)
 
 **Repo:** [github.com/new](https://github.com/new) → boş repo (README **eklemeden**) örn. `mercen-parts`
@@ -60,6 +62,9 @@ Her güncellemeden sonra yine:
 ```powershell
 npm run github:sync
 ```
+
+**“Merges with conflicts” / README çakışması:** Repoyu README ile açtıysanız, `.env.github` içine **bir kez**  
+`GITHUB_FORCE_PUSH=true` ekleyip `npm run github:sync` çalıştırın; sonra bu satırı silin.
 
 `main`’e giden her push otomatik **sürüm artırır + Pages deploy** eder.
 
