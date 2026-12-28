@@ -15,6 +15,31 @@ create index if not exists profiles_role_idx on public.profiles (role);
 
 alter table public.profiles enable row level security;
 
+-- RLS icinde profiles'a tekrar bakmak "infinite recursion" yapar; security definer kullan
+grant usage on schema public to postgres, anon, authenticated, service_role;
+grant select, update on table public.profiles to authenticated;
+grant all on table public.profiles to service_role;
+
+create or replace function public.is_approved_admin()
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  return exists (
+    select 1
+    from public.profiles
+    where id = auth.uid()
+      and role = 'admin'
+      and approved = true
+  );
+end;
+$$;
+
+alter function public.is_approved_admin() owner to postgres;
+grant execute on function public.is_approved_admin() to authenticated;
+
 -- Kendi profilini oku
 create policy "profiles_select_own"
   on public.profiles for select
@@ -25,35 +50,14 @@ create policy "profiles_select_own"
 create policy "profiles_select_admin"
   on public.profiles for select
   to authenticated
-  using (
-    exists (
-      select 1 from public.profiles admin
-      where admin.id = auth.uid()
-        and admin.role = 'admin'
-        and admin.approved = true
-    )
-  );
+  using (public.is_approved_admin());
 
 -- Admin onay / rol güncelleyebilir
 create policy "profiles_update_admin"
   on public.profiles for update
   to authenticated
-  using (
-    exists (
-      select 1 from public.profiles admin
-      where admin.id = auth.uid()
-        and admin.role = 'admin'
-        and admin.approved = true
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.profiles admin
-      where admin.id = auth.uid()
-        and admin.role = 'admin'
-        and admin.approved = true
-    )
-  );
+  using (public.is_approved_admin())
+  with check (public.is_approved_admin());
 
 -- Kullanıcı kendi display_name güncelleyebilir
 create policy "profiles_update_own"
@@ -91,6 +95,11 @@ as $$
 declare
   caller_admin boolean;
 begin
+  -- Supabase SQL Editor / postgres: auth.uid() yok; ilk admin buradan atanir
+  if auth.uid() is null then
+    return new;
+  end if;
+
   select (p.role = 'admin' and p.approved)
   into caller_admin
   from public.profiles p

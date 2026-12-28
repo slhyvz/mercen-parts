@@ -4,6 +4,10 @@ const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
 
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.mercen.parts')
+}
+
 const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5173'
 const STATIC_PORT = Number(process.env.MERCEN_STATIC_PORT) || 17654
 
@@ -94,12 +98,12 @@ function createWindow() {
     show: false,
     frame: false,
     backgroundColor: '#0f1419',
-    icon: path.join(__dirname, '..', 'public', 'mpartsLogo.png'),
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true,
+      sandbox: false,
     },
   })
 

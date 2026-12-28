@@ -48,7 +48,9 @@ GitHub **Releases**’e yükler; Actions gerekmez). Kurulu uygulama otomatik gü
    where email = 'admin@ornek.com';
    ```
 
-5. Giriş yaptıktan sonra title bar’daki **Admin** ile bekleyen kullanıcıları onaylayın. Onaylanmayan hesaplar yalnızca “Onay bekleniyor” ekranını görür.
+5. İlk admin: Supabase **SQL Editor** → `supabase/fix-admin-bootstrap.sql` (e-postanızı yazın).  
+   Table Editor’da admin yapıp **user’a dönüyorsa** bu SQL’i çalıştırın (trigger SQL Editor’ı engelliyordu).
+6. Giriş sonrası title bar **Admin** ile kullanıcı onayı.
 
 Git kurmadan GitHub’a yükleme, Actions ile otomatik sürüm + Pages deploy:
 [docs/GITHUB.md](docs/GITHUB.md).
