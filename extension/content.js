@@ -49,14 +49,94 @@ function submitIntroVinSearch(vin) {
   return { submitted: true }
 }
 
+function hasCatalogTree() {
+  return Boolean(document.querySelector('.catalogs-category-tree'))
+}
+
+function vehiclePickerRoot() {
+  return (
+    document.querySelector('main.catalogs-page.catalogs-index') ||
+    document.querySelector('.catalogs-page.catalogs-index') ||
+    document.querySelector('main.catalogs-page') ||
+    document.querySelector('.catalogs-index')
+  )
+}
+
+function isCatalogVehicleLink(el) {
+  const href = (el.getAttribute('href') || '').trim()
+  if (!href || href === '#' || href.startsWith('javascript:')) return false
+  if (/\/search\//i.test(href)) return false
+  return /\/catalog\//i.test(href) || /\bshow\b/i.test(href)
+}
+
+function normalizePickerLabel(text) {
+  return (text || '').replace(/\s+/g, ' ').trim()
+}
+
+function isViewActionLabel(text) {
+  const t = normalizePickerLabel(text).toLowerCase()
+  if (!t) return false
+  if (t === 'view' || t === 'görüntüle' || t === 'goruntule') return true
+  return /→\s*(view|görüntüle|goruntule)\b/.test(t)
+}
+
+function findVehiclePickerOpenLink(scope) {
+  const root = scope || document
+  const catalogLinks = [...root.querySelectorAll('a[href]')].filter(isCatalogVehicleLink)
+  if (catalogLinks.length > 0) return catalogLinks[0]
+
+  const actions = [...root.querySelectorAll('a, button')]
+  for (const el of actions) {
+    if (isViewActionLabel(el.textContent)) return el
+    const nested = el.querySelector?.('a[href]')
+    if (nested && isCatalogVehicleLink(nested)) return nested
+  }
+
+  const rowLink = root.querySelector(
+    'table tbody tr a[href*="/catalog/"], table tbody tr a[href*="show"], table tbody tr a',
+  )
+  if (rowLink && (isCatalogVehicleLink(rowLink) || rowLink.closest('table tbody tr'))) {
+    return rowLink
+  }
+
+  return null
+}
+
+function isVehiclePickerPage() {
+  if (hasCatalogTree()) return false
+  const root = vehiclePickerRoot()
+  if (root && findVehiclePickerOpenLink(root)) return true
+  if (/\/search\/all\b/i.test(location.pathname) && findVehiclePickerOpenLink(document)) {
+    return true
+  }
+  return false
+}
+
+/** Çoklu araç sonuç tablosunda ilk katalog bağlantısına tıkla. */
+async function autoPickFirstVehicle() {
+  if (!isVehiclePickerPage()) return false
+  const link = findVehiclePickerOpenLink(vehiclePickerRoot() || document)
+  if (!link) return false
+  link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }))
+  if (typeof link.click === 'function') link.click()
+  await sleep(350)
+  return true
+}
+
 async function waitForCatalog(vin, timeoutMs) {
   const deadline = Date.now() + timeoutMs
 
   while (Date.now() < deadline) {
-    const tree = document.querySelector('.catalogs-category-tree')
-    if (tree) {
+    if (hasCatalogTree()) {
       return parsers.parseVinLookup(vin)
     }
+
+    if (isVehiclePickerPage()) {
+      await autoPickFirstVehicle()
+      await sleep(300)
+      continue
+    }
+
     await sleep(250)
   }
 
@@ -88,8 +168,13 @@ async function waitForPartsTable(timeoutMs) {
  * (navigasyon sonrası arka plan WAIT_FOR_CATALOG ile adım 4'ü tamamlar).
  */
 async function handleSearchVin(vin, timeoutMs) {
-  if (document.querySelector('.catalogs-category-tree')) {
+  if (hasCatalogTree()) {
     return parsers.parseVinLookup(vin)
+  }
+
+  if (isVehiclePickerPage()) {
+    await autoPickFirstVehicle()
+    return { [MERCEN_AWAIT_NAV]: true }
   }
 
   const hasIntro =
@@ -177,4 +262,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 })
 
 // İç kullanım — background modülü yok, bayrak adını dışa aktar
-globalThis.MercenContent = { MERCEN_AWAIT_NAV, submitIntroVinSearch, waitForCatalog }
+globalThis.MercenContent = {
+  MERCEN_AWAIT_NAV,
+  submitIntroVinSearch,
+  waitForCatalog,
+  autoPickFirstVehicle,
+  isVehiclePickerPage,
+}
