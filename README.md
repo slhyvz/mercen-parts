@@ -12,11 +12,13 @@ npm run dev
 
 ### Windows masaüstü (Electron)
 
-Yerelde pencere olarak çalıştırma (PartSouq eklentisi uygulama içine gömülür):
+Yerelde pencere olarak çalıştırma:
 
 ```bash
-npm run electron:dev
+npm run electron
 ```
+
+Electron, **127.0.0.1:4546** üzerinde HTTP köprüsü açar. PartSouq verisi için **Google Chrome’da** `extension/` klasörünü (veya güncel sürümü) eklenti olarak yükleyin; Chrome açıkken eklenti köprüye `/ping` ve `/poll` ile bağlanır, arayüz **Eklenti: Hazır** görünür. Web’de (`npm run dev` + Chrome) eski `chrome.runtime` yolu kullanılır.
 
 Kurulum dosyası üretmek (geliştirici):
 

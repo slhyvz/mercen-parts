@@ -8,6 +8,11 @@ if (process.platform === 'win32') {
   app.setAppUserModelId('com.mercen.parts')
 }
 
+const {
+  startExtensionBridgeServer,
+  stopExtensionBridgeServer,
+} = require('./extensionBridgeServer.cjs')
+
 const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5173'
 const STATIC_PORT = Number(process.env.MERCEN_STATIC_PORT) || 17654
 
@@ -123,31 +128,6 @@ function createWindow() {
 
 ipcMain.handle('get-extension-id', () => loadedExtensionId)
 
-ipcMain.handle('extension-request', async (_event, request) => {
-  if (!loadedExtensionId || !mainWindow) {
-    return { ok: false, error: 'Gomulu eklenti hazir degil' }
-  }
-  const id = loadedExtensionId
-  const payload = { source: 'mercen-parts-app', request }
-  const code = `(function() {
-    return new Promise((resolve) => {
-      const rt = window.chrome && window.chrome.runtime;
-      if (!rt || !rt.sendMessage) {
-        resolve({ ok: false, error: 'chrome.runtime kullanilamiyor' });
-        return;
-      }
-      rt.sendMessage(${JSON.stringify(id)}, ${JSON.stringify(payload)}, (res) => {
-        if (rt.lastError) resolve({ ok: false, error: rt.lastError.message || 'Eklenti hatasi' });
-        else resolve(res || { ok: false, error: 'Bos yanit' });
-      });
-    });
-  })()`
-  try {
-    return await mainWindow.webContents.executeJavaScript(code, true)
-  } catch (err) {
-    return { ok: false, error: String(err?.message ?? err) }
-  }
-})
 ipcMain.on('window-minimize', () => mainWindow?.minimize())
 ipcMain.on('window-maximize', () => {
   if (!mainWindow) return
@@ -177,6 +157,7 @@ function setupAutoUpdate() {
 }
 
 app.whenReady().then(async () => {
+  await startExtensionBridgeServer()
   if (app.isPackaged) {
     staticServer = await startStaticServer(distPath())
   }
@@ -194,5 +175,6 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  stopExtensionBridgeServer()
   if (staticServer) staticServer.close()
 })

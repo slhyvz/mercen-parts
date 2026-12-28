@@ -6,12 +6,12 @@ import pngToIco from 'png-to-ico'
 import sharp from 'sharp'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
-const src = path.join(root, 'Logo', 'mpartsLogo.png')
+const src = path.join(root, 'Logo', 'p_icon.png')
 const buildDir = path.join(root, 'build')
 const squarePng = path.join(buildDir, 'icon-square.png')
 
 if (!existsSync(src)) {
-  console.error('Logo/mpartsLogo.png bulunamadi')
+  console.error('Logo/p_icon.png bulunamadi')
   process.exit(1)
 }
 

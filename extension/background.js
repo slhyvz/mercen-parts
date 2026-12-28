@@ -175,10 +175,10 @@ async function handleExtensionRequest(tabId, request) {
   return { ok: false, error: 'Bilinmeyen istek' }
 }
 
-chrome.runtime.onMessageExternal.addListener((message, _sender, sendResponse) => {
+function dispatchFromApp(message, sendResponse) {
   if (message?.source !== BRIDGE_SOURCE || !message.request) {
     sendResponse({ ok: false, error: 'Geçersiz istek' })
-    return
+    return true
   }
 
   ;(async () => {
@@ -197,4 +197,69 @@ chrome.runtime.onMessageExternal.addListener((message, _sender, sendResponse) =>
   })()
 
   return true
-})
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) =>
+  dispatchFromApp(message, sendResponse),
+)
+
+chrome.runtime.onMessageExternal.addListener((message, _sender, sendResponse) =>
+  dispatchFromApp(message, sendResponse),
+)
+
+const MERCEN_BRIDGE = 'http://127.0.0.1:4546'
+const BRIDGE_POLL_MS = 1750
+
+async function bridgePost(path, body) {
+  const init = { method: 'POST', cache: 'no-store' }
+  if (body !== undefined) {
+    init.headers = { 'Content-Type': 'application/json' }
+    init.body = JSON.stringify(body)
+  }
+  const res = await fetch(`${MERCEN_BRIDGE}${path}`, init)
+  if (!res.ok) {
+    throw new Error(`Kopru ${path}: ${res.status}`)
+  }
+  return res.json().catch(() => ({}))
+}
+
+async function bridgeGet(path) {
+  const res = await fetch(`${MERCEN_BRIDGE}${path}`, { method: 'GET', cache: 'no-store' })
+  if (!res.ok) {
+    throw new Error(`Kopru ${path}: ${res.status}`)
+  }
+  return res.json()
+}
+
+async function runBridgeJob(job) {
+  const { requestId, request } = job
+  try {
+    const tab = await getOrCreatePartsouqTab()
+    if (!tab?.id) {
+      await bridgePost('/result', { requestId, error: 'PartSouq sekmesi olusturulamadi' })
+      return
+    }
+    const result = await handleExtensionRequest(tab.id, request)
+    await bridgePost('/result', { requestId, data: result })
+  } catch (err) {
+    await bridgePost('/result', {
+      requestId,
+      error: String(err?.message ?? err),
+    }).catch(() => {})
+  }
+}
+
+async function bridgeTick() {
+  try {
+    await bridgePost('/ping')
+    const poll = await bridgeGet('/poll')
+    if (poll?.pending && poll.requestId && poll.request) {
+      await runBridgeJob(poll)
+    }
+  } catch {
+    /* Electron koprusu kapali veya ulasilamiyor */
+  }
+}
+
+void bridgeTick()
+setInterval(() => void bridgeTick(), BRIDGE_POLL_MS)

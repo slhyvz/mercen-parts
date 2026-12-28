@@ -12,7 +12,11 @@
     }
   },
   "permissions": ["storage", "tabs"],
-  "host_permissions": ["https://partsouq.com/*", "https://www.partsouq.com/*"],
+  "host_permissions": [
+    "https://partsouq.com/*",
+    "https://www.partsouq.com/*",
+    "http://127.0.0.1:4546/*"
+  ],
   "background": {
     "service_worker": "background.js"
   },
@@ -21,6 +25,15 @@
       "matches": ["https://partsouq.com/*", "https://www.partsouq.com/*"],
       "js": ["parsers.js", "partDetail.js", "content.js"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "http://127.0.0.1/*",
+        "http://localhost/*",
+        "https://localhost/*"
+      ],
+      "js": ["app-bridge.js"],
+      "run_at": "document_start"
     }
   ],
   "externally_connectable": {
