@@ -6,6 +6,8 @@ import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import fs from 'node:fs'
+import git from 'isomorphic-git'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -58,12 +60,25 @@ function run(label, command, args, extraEnv = {}) {
 
 console.log(`Mercen Parts v${version} — yerel yayin (GitHub Release)`)
 
+async function dropOldCiWorkflow() {
+  const old = '.github/workflows/release-deploy.yml'
+  try {
+    await git.remove({ fs, dir: root, filepath: old })
+    console.log('Eski Actions workflow silindi:', old)
+  } catch {
+    /* zaten yok */
+  }
+}
+
+await dropOldCiWorkflow()
+
 run('GitHub push', 'node', ['scripts/github-sync.mjs'])
 
-run('Windows kurulum + Release', 'npm', ['run', 'electron:release'], {
-  GH_TOKEN: process.env.GITHUB_TOKEN,
+run('Windows kurulum (yerel)', 'npm', ['run', 'electron:pack'], {
   ELECTRON_BUILD: '1',
   CSC_IDENTITY_AUTO_DISCOVERY: 'false',
 })
+
+run('GitHub Release yukleme', 'node', ['scripts/publish-release-github.mjs'])
 
 console.log('\nTamam. Indirme:', `https://github.com/slhyvz/mercen-parts/releases/tag/v${version}`)
