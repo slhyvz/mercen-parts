@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --mercen-bg: #eef3fb;
+  --mercen-surface: #ffffff;
+  --mercen-muted: #f6f9fd;
+  --mercen-border: #dde5f0;
+  --mercen-ink: #0f172a;
+  --mercen-sub: #64748b;
+  --mercen-accent: #2563eb;
+  --mercen-accent-dark: #1d4ed8;
+  --mercen-accent-soft: #dbeafe;
+  --mercen-navy: #1e3a8a;
+}
+
+[data-theme='dark'] {
+  --mercen-bg: #0c1016;
+  --mercen-surface: #161d27;
+  --mercen-muted: #121820;
+  --mercen-border: #2a3544;
+  --mercen-ink: #e8edf4;
+  --mercen-sub: #94a3b8;
+  --mercen-accent: #3b82f6;
+  --mercen-accent-dark: #60a5fa;
+  --mercen-accent-soft: #1a2d4a;
+  --mercen-navy: #dbeafe;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-mercen-bg font-sans text-mercen-ink antialiased;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply rounded-2xl border border-mercen-border bg-mercen-surface shadow-card;
+  }
+
+  [data-theme='dark'] .glass-panel {
+    @apply shadow-none;
+  }
+
+  .glass-input {
+    @apply rounded-xl border border-mercen-border bg-mercen-surface px-4 py-3 text-sm text-mercen-ink outline-none transition;
+  }
+
+  .glass-input:focus {
+    @apply border-mercen-accent ring-4 ring-blue-500/20;
+  }
+
+  .btn-primary {
+    @apply rounded-xl bg-gradient-to-b from-mercen-accent to-mercen-accent-dark px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition hover:brightness-105 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply rounded-xl border border-mercen-border bg-mercen-surface px-3 py-2 text-sm font-medium text-mercen-ink transition hover:bg-mercen-muted;
+  }
+
+  .parts-table thead th {
+    @apply sticky top-0 border-b border-mercen-border bg-mercen-muted px-2.5 py-2 text-left text-[10px] font-semibold uppercase tracking-wider text-mercen-sub;
+  }
+
+  .parts-table tbody td {
+    @apply border-r border-b border-mercen-border px-2.5 py-2 text-xs text-mercen-ink last:border-r-0;
+  }
+
+  .parts-table tbody tr:nth-child(even) {
+    background-color: color-mix(in srgb, var(--mercen-muted) 50%, transparent);
+  }
+
+  .parts-table tbody tr:hover {
+    background-color: #dbeafe;
+    box-shadow: inset 4px 0 0 #2563eb;
+  }
+
+  [data-theme='dark'] .parts-table tbody tr:hover {
+    background-color: #1a2d4a;
+    box-shadow: inset 4px 0 0 #3b82f6;
+  }
+
+  .title-bar-gradient {
+    background: linear-gradient(
+      90deg,
+      var(--mercen-navy) 0%,
+      var(--mercen-accent) 55%,
+      var(--mercen-accent-dark) 100%
+    );
+  }
+}
