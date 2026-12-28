@@ -26,8 +26,10 @@ npm run electron:pack
 
 `release/` klasöründe `.exe` oluşur.
 
-**Kullanıcılar için indirme:** GitHub repo → **Releases** → en son sürüm →  
-`Mercen Parts Setup x.x.x.exe` (Actions her güncellemede otomatik yükler).
+**Yayın (sen):** `package.json` sürümünü artır → `npm run deploy:github` →  
+**Releases**’te indirme linki; kurulu uygulama otomatik güncellenir.
+
+**İndirme:** https://github.com/slhyvz/mercen-parts/releases
 
 ### Supabase (giriş / kayıt / admin onayı)
 

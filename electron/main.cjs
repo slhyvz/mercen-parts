@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, session } = require('electron')
+const { autoUpdater } = require('electron-updater')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -125,12 +126,33 @@ ipcMain.on('window-maximize', () => {
 })
 ipcMain.on('window-close', () => mainWindow?.close())
 
+function setupAutoUpdate() {
+  if (!app.isPackaged) return
+
+  autoUpdater.autoDownload = true
+  autoUpdater.autoInstallOnAppQuit = true
+
+  autoUpdater.on('update-downloaded', () => {
+    autoUpdater.quitAndInstall(false, true)
+  })
+
+  autoUpdater.on('error', (err) => {
+    console.error('Guncelleme hatasi:', err)
+  })
+
+  void autoUpdater.checkForUpdatesAndNotify()
+  setInterval(() => {
+    void autoUpdater.checkForUpdatesAndNotify()
+  }, 4 * 60 * 60 * 1000)
+}
+
 app.whenReady().then(async () => {
   if (app.isPackaged) {
     staticServer = await startStaticServer(distPath())
   }
   await loadPartSouqExtension()
   createWindow()
+  setupAutoUpdate()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
