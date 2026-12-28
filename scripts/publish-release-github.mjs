@@ -41,12 +41,29 @@ function releaseFiles() {
     throw new Error('release/ klasoru yok — once electron:pack calissin')
   }
   const names = readdirSync(releaseDir)
-  const setup = names.find(
+  const installers = names.filter(
     (n) => n.endsWith('.exe') && !n.includes('uninstaller') && !n.startsWith('__'),
   )
+
+  const setup =
+    installers.find((n) => n.includes(version)) ??
+    installers.find((n) => n.replace(/\D/g, '').includes(version.replace(/\./g, '')))
+
+  if (!setup) {
+    throw new Error(
+      `Surum ${version} ile eslesen .exe yok (release/: ${installers.join(', ') || 'bos'}). ` +
+        'npm run deploy:github ile yeniden derleyin.',
+    )
+  }
+  if (!setup.includes(version)) {
+    throw new Error(
+      `Yanlis kurulum dosyasi: ${setup} (package.json ${version}). ` +
+        'release/ temizlenip yeniden electron:pack calistirilmali.',
+    )
+  }
+
   const yml = names.find((n) => n === 'latest.yml')
-  const blockmap = setup ? names.find((n) => n === `${setup}.blockmap`) : null
-  if (!setup) throw new Error('Kurulum .exe bulunamadi (release/)')
+  const blockmap = names.find((n) => n === `${setup}.blockmap`)
   return { setup, yml, blockmap }
 }
 

@@ -1,8 +1,8 @@
 /**
- * 1) Kod push  2) Yerelde Windows kurulum + GitHub Release (Actions yok)
- * Önce package.json version artır.
+ * 1) Kod push  2) Temiz derleme  3) GitHub Release
+ * Once package.json version artir ve kaydet.
  */
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -58,6 +58,25 @@ function run(label, command, args, extraEnv = {}) {
   }
 }
 
+function assertBuiltInstaller() {
+  const releaseDir = path.join(root, 'release')
+  if (!existsSync(releaseDir)) {
+    console.error('release/ yok')
+    process.exit(1)
+  }
+  const installers = readdirSync(releaseDir).filter(
+    (n) => n.endsWith('.exe') && !n.includes('uninstaller'),
+  )
+  const built = installers.find((n) => n.includes(version))
+  if (!built) {
+    console.error(
+      `Beklenen surum ${version}, release/ icinde: ${installers.join(', ') || '(bos)'}`,
+    )
+    process.exit(1)
+  }
+  console.log('Dogru kurulum dosyasi:', built)
+}
+
 console.log(`Mercen Parts v${version} — yerel yayin (GitHub Release)`)
 
 async function dropOldCiWorkflow() {
@@ -74,10 +93,12 @@ await dropOldCiWorkflow()
 
 run('GitHub push', 'node', ['scripts/github-sync.mjs'])
 
-run('Windows kurulum (yerel)', 'npm', ['run', 'electron:pack'], {
+run('Windows kurulum (temiz derleme)', 'npm', ['run', 'electron:pack'], {
   ELECTRON_BUILD: '1',
   CSC_IDENTITY_AUTO_DISCOVERY: 'false',
 })
+
+assertBuiltInstaller()
 
 run('GitHub Release yukleme', 'node', ['scripts/publish-release-github.mjs'])
 
