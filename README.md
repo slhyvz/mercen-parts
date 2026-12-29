@@ -35,7 +35,7 @@ npm run electron:pack
 `release/` klasöründe `.exe` oluşur.
 
 **Yayın (sen):** sürümü `package.json`’da artır → `npm run deploy:github` (yerelde derler,  
-GitHub **Releases**’e yükler; Actions gerekmez). Kurulu uygulama otomatik güncellenir.
+GitHub **Releases**’e `.exe` + `latest.yml` + `.blockmap` yükler; Actions gerekmez). Kurulu uygulama açılışta güncelleme kontrol eder; yeni sürüm varsa üstte **İndir ve Güncelle** çıkar, indirme bitince **Yeniden Başlat ve Kur**. Mümkünse yalnızca değişen bloklar (`.blockmap`) indirilir.
 
 **İndirme:** https://github.com/slhyvz/mercen-parts/releases
 

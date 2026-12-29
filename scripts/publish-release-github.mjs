@@ -64,6 +64,14 @@ function releaseFiles() {
 
   const yml = names.find((n) => n === 'latest.yml')
   const blockmap = names.find((n) => n === `${setup}.blockmap`)
+  if (!yml) {
+    throw new Error('latest.yml yok — electron-builder NSIS ciktisini kontrol edin.')
+  }
+  if (!blockmap) {
+    throw new Error(
+      `${setup}.blockmap yok — diferansiyel guncelleme icin blockmap gerekli.`,
+    )
+  }
   return { setup, yml, blockmap }
 }
 
@@ -140,12 +148,8 @@ async function main() {
   }
 
   await uploadAsset(rel.upload_url, setupPath, setup)
-  if (yml && existsSync(path.join(releaseDir, yml))) {
-    await uploadAsset(rel.upload_url, path.join(releaseDir, yml), 'latest.yml')
-  }
-  if (blockmap && existsSync(path.join(releaseDir, blockmap))) {
-    await uploadAsset(rel.upload_url, path.join(releaseDir, blockmap), blockmap)
-  }
+  await uploadAsset(rel.upload_url, path.join(releaseDir, yml), 'latest.yml')
+  await uploadAsset(rel.upload_url, path.join(releaseDir, blockmap), blockmap)
 
   console.log('\nIndirme:', `https://github.com/${owner}/${repo}/releases/tag/${tag}`)
 }

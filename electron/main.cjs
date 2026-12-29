@@ -1,8 +1,8 @@
 const { app, BrowserWindow, ipcMain, session } = require('electron')
-const { autoUpdater } = require('electron-updater')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
+const { setupAutoUpdate, attachWindow } = require('./updater.cjs')
 
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.mercen.parts')
@@ -113,6 +113,7 @@ function createWindow() {
     },
   })
 
+  attachWindow(mainWindow)
   mainWindow.once('ready-to-show', () => mainWindow?.show())
 
   if (app.isPackaged) {
@@ -142,26 +143,6 @@ ipcMain.on('window-maximize', () => {
 })
 ipcMain.on('window-close', () => mainWindow?.close())
 
-function setupAutoUpdate() {
-  if (!app.isPackaged) return
-
-  autoUpdater.autoDownload = true
-  autoUpdater.autoInstallOnAppQuit = true
-
-  autoUpdater.on('update-downloaded', () => {
-    autoUpdater.quitAndInstall(false, true)
-  })
-
-  autoUpdater.on('error', (err) => {
-    console.error('Guncelleme hatasi:', err)
-  })
-
-  void autoUpdater.checkForUpdatesAndNotify()
-  setInterval(() => {
-    void autoUpdater.checkForUpdatesAndNotify()
-  }, 4 * 60 * 60 * 1000)
-}
-
 app.whenReady().then(async () => {
   await startExtensionBridgeServer()
   if (app.isPackaged) {
@@ -169,7 +150,7 @@ app.whenReady().then(async () => {
   }
   await loadPartSouqExtension()
   createWindow()
-  setupAutoUpdate()
+  setupAutoUpdate(() => mainWindow)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

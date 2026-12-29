@@ -22,7 +22,7 @@ Bu komut:
 
 https://github.com/slhyvz/mercen-parts/releases
 
-Kurulu program yeni sürümü kendi kontrol eder.
+Kurulu program açılışta GitHub Releases’te yeni sürüm arar. Güncelleme varsa uygulamada banner görünür; indirme kullanıcı onayıyla başlar. `latest.yml` ve `.exe.blockmap` Release’te olmalıdır.
 
 ## Token
 

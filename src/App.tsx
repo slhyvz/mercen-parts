@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
+import { UpdateBanner } from './components/UpdateBanner'
 import { useAuth } from './contexts/AuthContext'
 import MercenPartsApp from './MercenPartsApp'
 import { AdminUsersPage } from './pages/AdminUsersPage'
@@ -11,31 +12,30 @@ export default function App() {
   const { configured, loading, session, isApproved, isAdmin } = useAuth()
   const [adminOpen, setAdminOpen] = useState(false)
 
-  if (!configured) {
-    return <SupabaseSetupPage />
-  }
+  let page = (
+    <MercenPartsApp onOpenAdmin={isAdmin ? () => setAdminOpen(true) : undefined} />
+  )
 
-  if (loading) {
-    return (
+  if (!configured) {
+    page = <SupabaseSetupPage />
+  } else if (loading) {
+    page = (
       <div className="flex h-full items-center justify-center bg-mercen-bg">
         <Loader2 className="h-8 w-8 animate-spin text-mercen-sub" />
       </div>
     )
-  }
-
-  if (!session) {
-    return <AuthPage />
-  }
-
-  if (!isApproved) {
-    return <PendingApprovalPage />
-  }
-
-  if (isAdmin && adminOpen) {
-    return <AdminUsersPage onBack={() => setAdminOpen(false)} />
+  } else if (!session) {
+    page = <AuthPage />
+  } else if (!isApproved) {
+    page = <PendingApprovalPage />
+  } else if (isAdmin && adminOpen) {
+    page = <AdminUsersPage onBack={() => setAdminOpen(false)} />
   }
 
   return (
-    <MercenPartsApp onOpenAdmin={isAdmin ? () => setAdminOpen(true) : undefined} />
+    <>
+      <UpdateBanner />
+      {page}
+    </>
   )
 }

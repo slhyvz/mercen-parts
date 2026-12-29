@@ -1,7 +1,7 @@
 {
   "name": "mercen-parts",
   "private": true,
-  "version": "0.1.9",
+  "version": "0.2.0",
   "description": "Mercen Parts — VIN katalog, Mercen Connect",
   "author": "Mercen",
   "type": "module",
@@ -86,6 +86,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
+      "differentialPackage": true,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "shortcutName": "Mercen Parts"
@@ -93,7 +94,8 @@
     "publish": {
       "provider": "github",
       "owner": "slhyvz",
-      "repo": "mercen-parts"
+      "repo": "mercen-parts",
+      "private": false
     }
   }
 }
